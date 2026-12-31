@@ -7,7 +7,11 @@ import Result from './screens/Result.jsx';
 
 const FALLBACK = [
   { id: 'newyear', name: 'New Year 2027', tag: 'LIMITED' },
-  { id: 'doom', name: 'Hero Night: Doom', tag: 'LIMITED' },
+  { id: 'doom', name: 'Avengers : Doomsday', tag: 'LIMITED' },
+  { id: 'film', name: 'Vintage Film 35mm', tag: 'NEW' },
+  { id: 'newspaper', name: 'The Daily Vintage', tag: 'NEW' },
+  { id: 'polaroid', name: 'Sky Gingham', tag: 'NEW' },
+  { id: 'sunset', name: 'Sunset Tape 80s', tag: 'NEW' },
   { id: 'classic', name: 'Classic White' },
   { id: 'y2k', name: 'Y2K Pink' },
 ];

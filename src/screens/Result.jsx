@@ -66,20 +66,23 @@ export default function Result({ photos, editions, themeId, onTheme, onBack, onR
     }
   }
 
-  async function save() {
-    const file = new File([out.blob], `myphoto-${Date.now()}.jpg`, { type: 'image/jpeg' });
-    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
-    if (mobile && navigator.canShare?.({ files: [file] })) {
+  function save() {
+    const name = `myphoto-${themeId}-${Date.now()}.jpg`;
+    download(out.blob, name);
+    setMsg('Foto diunduh! Cek folder Download / Galeri.');
+  }
+
+  async function share() {
+    const file = new File([out.blob], `myphoto-${themeId}-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [file] })) {
       try {
-        setMsg('Pilih "Simpan Gambar" atau Galeri/Foto di menu yang muncul.');
-        await navigator.share({ files: [file] });
+        await navigator.share({ files: [file], title: 'myphoto strip' });
         return;
       } catch (e) {
         if (e.name === 'AbortError') return;
       }
     }
-    download(out.blob, file.name);
-    setMsg('Tersimpan. Cek folder Download / Galeri.');
+    setMsg('Browser ini tidak mendukung berbagi file, pakai tombol Simpan aja ya.');
   }
 
   async function pdf() {
@@ -136,7 +139,10 @@ export default function Result({ photos, editions, themeId, onTheme, onBack, onR
       </div>
 
       <div className="row">
-        <motion.button whileTap={{ scale: 0.92 }} className="btn primary shine" disabled={!out} onClick={save}>💾 Simpan ke galeri</motion.button>
+        <motion.button whileTap={{ scale: 0.92 }} className="btn primary shine" disabled={!out} onClick={save}>💾 Download foto</motion.button>
+        {typeof navigator !== 'undefined' && navigator.share && (
+          <button className="btn" disabled={!out} onClick={share}>📤 Bagikan</button>
+        )}
       </div>
       <div className="row"><button className="btn" disabled={!out} onClick={pdf}>🖨️ PDF siap cetak</button></div>
       {msg && <p className="msg">{msg}</p>}

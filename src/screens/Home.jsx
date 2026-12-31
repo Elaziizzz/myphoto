@@ -4,10 +4,24 @@ import { THEMES } from '../lib/templates.js';
 import { fileToImage, toPhoto } from '../lib/photo.js';
 
 const press = { whileHover: { scale: 1.03 }, whileTap: { scale: 0.94 } };
-const swatch = (id) =>
-  id === 'doom'
-    ? `linear-gradient(180deg, rgba(2,10,6,.25), rgba(3,18,10,.78)), url('/frames/doom-bg.jpg') center/cover`
-    : `linear-gradient(160deg, ${THEMES[id].colors.join(',')})`;
+const swatch = (id) => {
+  if (id === 'doom') {
+    return `linear-gradient(180deg, rgba(2,10,6,.25), rgba(3,18,10,.78)), url('/frames/doom-bg.jpg') center/cover`;
+  }
+  if (id === 'film') {
+    return `radial-gradient(circle at 12% 20%, #f0b24b33 0, transparent 50%), repeating-linear-gradient(0deg, #0000 0 10px, #f0b24b22 10px 12px), linear-gradient(180deg, #1b1512, #0d0a08)`;
+  }
+  if (id === 'newspaper') {
+    return `repeating-linear-gradient(0deg, #0000000a 0 1px, transparent 1px 6px), linear-gradient(160deg, #f3ecdc, #dfd3ba)`;
+  }
+  if (id === 'polaroid') {
+    return `linear-gradient(90deg, #8ec5ff44 50%, transparent 50%) 0 0/12px 12px, linear-gradient(0deg, #8ec5ff44 50%, transparent 50%) 0 0/12px 12px, #eef6ff`;
+  }
+  if (id === 'sunset') {
+    return `linear-gradient(180deg, #1b0836 0%, #6d1861 45%, #e84871 78%, #ff9d4a 100%)`;
+  }
+  return `linear-gradient(160deg, ${THEMES[id].colors.join(',')})`;
+};
 
 export default function Home({ editions, themeId, onTheme, onStart, onUpload }) {
   const [error, setError] = useState('');

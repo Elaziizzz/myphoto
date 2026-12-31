@@ -402,6 +402,385 @@ export const THEMES = {
     },
     ink: '#e8fff2',
   },
+  film: {
+    colors: ['#1a1410', '#0b0807'],
+    frame: '#e8b04b',
+    background(ctx) {
+      // Deep warm analog film base
+      const g = ctx.createLinearGradient(0, 0, STRIP_W, STRIP_H);
+      g.addColorStop(0, '#1d1611');
+      g.addColorStop(0.5, '#120e0b');
+      g.addColorStop(1, '#090706');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, STRIP_W, STRIP_H);
+
+      // Subtle warm vintage film grain speckles
+      const r = rng(35);
+      ctx.save();
+      for (let i = 0; i < 420; i++) {
+        const x = r() * STRIP_W;
+        const y = r() * STRIP_H;
+        const a = 0.04 + r() * 0.08;
+        ctx.fillStyle = r() > 0.5 ? `rgba(255, 224, 170, ${a})` : `rgba(0, 0, 0, ${a + 0.05})`;
+        ctx.fillRect(x, y, 2 + r() * 3, 2 + r() * 3);
+      }
+      ctx.restore();
+
+      // Realistic rounded 35mm sprocket holes along left & right edges
+      const holeW = 34;
+      const holeH = 52;
+      const holeGap = 96;
+      ctx.save();
+      for (let y = 36; y < STRIP_H - 36; y += holeGap) {
+        [13, STRIP_W - 13 - holeW].forEach((x) => {
+          ctx.fillStyle = '#050404';
+          ctx.strokeStyle = 'rgba(232, 176, 75, 0.25)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(x, y, holeW, holeH, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          // Tiny inner light-catch highlight for tactile depth
+          ctx.fillStyle = 'rgba(255, 232, 185, 0.12)';
+          ctx.fillRect(x + 6, y + 6, holeW - 12, 5);
+        });
+      }
+      ctx.restore();
+
+      // Subtle warm edge rails between sprockets and photo column
+      ctx.save();
+      ctx.strokeStyle = 'rgba(232, 176, 75, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(54, 0); ctx.lineTo(54, STRIP_H);
+      ctx.moveTo(STRIP_W - 54, 0); ctx.lineTo(STRIP_W - 54, STRIP_H);
+      ctx.stroke();
+      ctx.restore();
+    },
+    header(ctx) {
+      trackedText(ctx, 'KODAK  400  •  SAFETY FILM', 120, 30, '700 30px "Courier New", monospace', 6, '#e8b04b');
+      trackedText(ctx, '35MM ARCHIVE', 248, 108, '900 108px "Courier New", Georgia, serif', 6, '#f7e6c4', {
+        shadowColor: 'rgba(232, 176, 75, 0.35)',
+        shadowBlur: 18,
+      });
+      trackedText(ctx, '▸ EXP 36   ISO 400   DAYLIGHT ▸', 330, 30, '700 30px "Courier New", monospace', 4, '#d9963b');
+      ctx.fillStyle = 'rgba(232, 176, 75, 0.4)';
+      ctx.fillRect(90, 368, STRIP_W - 180, 3);
+    },
+    frameSlot(ctx, x, y, w, h, i) {
+      ctx.save();
+      ctx.strokeStyle = '#f2dca9';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(x, y, w, h);
+
+      // Subtle vintage viewfinder corner marks inside film frame
+      ctx.strokeStyle = 'rgba(242, 220, 169, 0.65)';
+      ctx.lineWidth = 3;
+      const m = 28;
+      [[x + 18, y + 18, 1, 1], [x + w - 18, y + 18, -1, 1], [x + 18, y + h - 18, 1, -1], [x + w - 18, y + h - 18, -1, -1]]
+        .forEach(([cx, cy, dx, dy]) => {
+          ctx.beginPath();
+          ctx.moveTo(cx + dx * m, cy);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(cx, cy + dy * m);
+          ctx.stroke();
+        });
+
+      // Authentic film frame numbering tucked in the gap below each photo
+      ctx.font = '700 24px "Courier New", monospace';
+      ctx.fillStyle = '#e8b04b';
+      ctx.textAlign = 'left';
+      ctx.fillText(`▸ 0${i + 1}A`, x + 12, y + h + 30);
+      ctx.textAlign = 'right';
+      ctx.fillText(`MYPHOTO 400`, x + w - 12, y + h + 30);
+      ctx.restore();
+    },
+    footer(ctx, caption) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(232, 176, 75, 0.45)';
+      ctx.fillRect(100, 3080, STRIP_W - 200, 2);
+
+      // Classic orange quartz camera date-stamp look
+      ctx.fillStyle = '#ff8c3a';
+      ctx.shadowColor = 'rgba(255, 110, 30, 0.7)';
+      ctx.shadowBlur = 14;
+      ctx.textAlign = 'center';
+      ctx.font = '700 44px "Courier New", monospace';
+      const d = new Date();
+      const stamp = `'${String(d.getFullYear()).slice(-2)}  ${String(d.getMonth() + 1).padStart(2, '0')}  ${String(d.getDate()).padStart(2, '0')}`;
+      ctx.fillText(stamp, STRIP_W / 2, 3168);
+      ctx.restore();
+
+      const capText = (caption || '').trim();
+      if (capText) {
+        text(ctx, capText, 3290, 74, '#f7e6c4', 'Georgia, serif', 'italic 400');
+      }
+      trackedText(ctx, 'DEVELOPED BY MYPHOTO LAB', 3412, 28, '700 28px "Courier New", monospace', 5, '#e8b04b');
+      trackedText(ctx, 'ROLL #026  •  FRAME 01—03', 3480, 24, '700 24px "Courier New", monospace', 4, 'rgba(247, 230, 196, 0.65)');
+    },
+    ink: '#f7e6c4',
+  },
+  newspaper: {
+    colors: ['#f3ecdc', '#e1d5bc'],
+    frame: '#1d1a16',
+    background(ctx) {
+      fill(ctx, ...this.colors);
+      // Fine newsprint paper grain
+      const r = rng(1889);
+      ctx.save();
+      for (let i = 0; i < 650; i++) {
+        const x = r() * STRIP_W;
+        const y = r() * STRIP_H;
+        ctx.fillStyle = r() > 0.45 ? 'rgba(60, 48, 32, 0.06)' : 'rgba(255, 252, 242, 0.16)';
+        ctx.fillRect(x, y, 2 + r() * 4, 2 + r() * 4);
+      }
+      // Subtle ink editorial border around whole strip
+      ctx.strokeStyle = 'rgba(29, 26, 22, 0.25)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(24, 24, STRIP_W - 48, STRIP_H - 48);
+      ctx.restore();
+    },
+    header(ctx) {
+      const date = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+      ctx.fillStyle = '#1d1a16';
+      ctx.fillRect(60, 74, STRIP_W - 120, 8);
+      ctx.fillRect(60, 88, STRIP_W - 120, 2);
+      trackedText(ctx, `VOL. 26  •  ${date}  •  SPECIAL PRINT`, 132, 26, '700 26px Georgia, serif', 3, '#3b352c');
+      ctx.fillRect(60, 152, STRIP_W - 120, 3);
+      text(ctx, 'THE DAILY', 284, 146, '#181512', 'Georgia, "Times New Roman", serif', 900);
+      ctx.fillRect(60, 320, STRIP_W - 120, 3);
+      trackedText(ctx, '★  MEMORIES WORTH PRINTING  ★', 366, 28, 'italic 700 28px Georgia, serif', 5, '#3b352c');
+      ctx.fillRect(60, 386, STRIP_W - 120, 6);
+    },
+    frameSlot(ctx, x, y, w, h, i) {
+      ctx.save();
+      ctx.strokeStyle = '#1d1a16';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(x, y, w, h);
+      ctx.strokeStyle = '#f3ecdc';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 8, y + 8, w - 16, h - 16);
+      ctx.font = 'italic 700 22px Georgia, serif';
+      ctx.fillStyle = '#3b352c';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Fig. ${i + 1}`, x + 4, y + h + 29);
+      ctx.textAlign = 'right';
+      ctx.fillText('ARCHIVAL EDITION', x + w - 4, y + h + 29);
+      ctx.restore();
+    },
+    footer(ctx, caption) {
+      ctx.fillStyle = '#1d1a16';
+      ctx.fillRect(60, 3030, STRIP_W - 120, 6);
+      ctx.fillRect(60, 3044, STRIP_W - 120, 2);
+      const capText = (caption || 'Special Moments').trim();
+      text(ctx, capText.toUpperCase(), 3168, 76, '#181512', 'Georgia, "Times New Roman", serif', 900);
+      trackedText(ctx, 'EXTRA! EXTRA! READ ALL ABOUT TONIGHT', 3250, 26, 'italic 700 26px Georgia, serif', 3, '#4a4236');
+      ctx.fillRect(140, 3308, STRIP_W - 280, 2);
+      // Decorative vintage barcode lines
+      const r = rng(2026);
+      let bx = STRIP_W / 2 - 190;
+      for (let i = 0; i < 42; i++) {
+        const bw = 2 + Math.floor(r() * 7);
+        ctx.fillStyle = '#1d1a16';
+        ctx.fillRect(bx, 3348, bw, 74);
+        bx += bw + 2 + Math.floor(r() * 5);
+        if (bx > STRIP_W / 2 + 190) break;
+      }
+      trackedText(ctx, 'PUBLISHED BY MYPHOTO PRESS  •  NO. 0026', 3500, 24, '700 24px Georgia, serif', 4, '#2d2822');
+    },
+    ink: '#1d1a16',
+  },
+  polaroid: {
+    colors: ['#eaf4ff', '#d4e8ff'],
+    frame: '#ffffff',
+    background(ctx) {
+      // Soft Korean-style sky gingham check background
+      ctx.fillStyle = '#f2f8ff';
+      ctx.fillRect(0, 0, STRIP_W, STRIP_H);
+      const sq = 60;
+      ctx.fillStyle = 'rgba(130, 186, 255, 0.22)';
+      for (let y = 0; y < STRIP_H; y += sq * 2) ctx.fillRect(0, y, STRIP_W, sq);
+      for (let x = 0; x < STRIP_W; x += sq * 2) ctx.fillRect(x, 0, sq, STRIP_H);
+
+      // Cute floating pastel cloud-stars & dots
+      const r = rng(12);
+      for (let i = 0; i < 48; i++) {
+        const x = r() * STRIP_W;
+        const y = r() * STRIP_H;
+        const s = 10 + r() * 20;
+        ctx.fillStyle = ['#ffffff', '#98cbff', '#ffb6d5', '#ffe182'][i % 4];
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.arc(x, y, s * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    },
+    header(ctx) {
+      // Soft pill badge
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(54, 114, 196, 0.18)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 8;
+      ctx.beginPath();
+      ctx.roundRect(240, 108, STRIP_W - 480, 196, 98);
+      ctx.fill();
+      ctx.restore();
+
+      trackedText(ctx, '♡  SNAP DAY  ♡', 184, 30, '800 30px system-ui, sans-serif', 8, '#5394e6');
+      text(ctx, 'my day', 268, 92, '#245291', 'Georgia, serif', 'italic 700');
+    },
+    frameSlot(ctx, x, y, w, h) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(36, 82, 145, 0.22)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 10;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 22;
+      ctx.strokeRect(x, y, w, h);
+      ctx.restore();
+      ctx.strokeStyle = '#b9d8ff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 11, y + 11, w - 22, h - 22);
+    },
+    footer(ctx, caption) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.shadowColor = 'rgba(36, 82, 145, 0.14)';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.roundRect(140, 3068, STRIP_W - 280, 376, 40);
+      ctx.fill();
+      ctx.restore();
+
+      // Tiny pastel heart trio
+      const cols = ['#7ab8ff', '#ff99c2', '#ffd666'];
+      cols.forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(STRIP_W / 2 + (i - 1) * 44, 3136, 12, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      const capText = (caption || 'sweet memories').trim();
+      text(ctx, capText, 3260, 82, '#245291', 'Georgia, serif', 'italic 600');
+      const date = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      trackedText(ctx, date.toUpperCase(), 3340, 30, '700 30px system-ui, sans-serif', 5, '#5b8fd4');
+      trackedText(ctx, 'MYPHOTO CLOUD', 3404, 28, '800 28px system-ui, sans-serif', 8, '#87b3eb');
+    },
+    ink: '#245291',
+  },
+  sunset: {
+    colors: ['#1e0836', '#e84871'],
+    frame: '#3df5ff',
+    background(ctx) {
+      // 80s synthwave dusk gradient
+      const g = ctx.createLinearGradient(0, 0, 0, STRIP_H);
+      g.addColorStop(0, '#14062b');
+      g.addColorStop(0.2, '#4d145c');
+      g.addColorStop(0.48, '#b8286f');
+      g.addColorStop(0.75, '#f26565');
+      g.addColorStop(0.92, '#ffab5e');
+      g.addColorStop(1, '#1d0736');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, STRIP_W, STRIP_H);
+
+      // Starfield in the top sky
+      const r = rng(80);
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 85; i++) {
+        const x = r() * STRIP_W;
+        const y = r() * 750;
+        ctx.globalAlpha = 0.25 + r() * 0.7;
+        ctx.fillRect(x, y, 3, 3);
+      }
+      ctx.globalAlpha = 1;
+
+      // Retro striped synthwave sun glowing behind the header
+      ctx.save();
+      const sunX = STRIP_W / 2, sunY = 270, sunR = 190;
+      const sg = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+      sg.addColorStop(0, '#fff49c');
+      sg.addColorStop(0.45, '#ff8d4d');
+      sg.addColorStop(1, '#ff2d95');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Perspective neon cyan grid at bottom horizon
+      ctx.save();
+      ctx.fillStyle = '#180533';
+      ctx.fillRect(0, 3030, STRIP_W, STRIP_H - 3030);
+      ctx.strokeStyle = 'rgba(61, 245, 255, 0.45)';
+      ctx.lineWidth = 3;
+      const hy = 3030;
+      for (let i = 0; i <= 8; i++) {
+        const y = hy + Math.pow(i / 8, 1.8) * (STRIP_H - hy);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(STRIP_W, y); ctx.stroke();
+      }
+      for (let i = -8; i <= 8; i++) {
+        ctx.beginPath();
+        ctx.moveTo(STRIP_W / 2 + i * 70, hy);
+        ctx.lineTo(STRIP_W / 2 + i * 240, STRIP_H);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#ff59b8';
+      ctx.shadowColor = '#ff2d95';
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(0, hy); ctx.lineTo(STRIP_W, hy); ctx.stroke();
+      ctx.restore();
+    },
+    header(ctx) {
+      trackedText(ctx, 'SUNSET TAPE', 218, 128, 'italic 900 128px Impact, sans-serif', 8, (c) => {
+        const g = c.createLinearGradient(0, -108, 0, 8);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.5, '#72f7ff');
+        g.addColorStop(0.55, '#2b245e');
+        g.addColorStop(1, '#ff77cf');
+        return g;
+      }, {
+        strokeStyle: '#1b0736',
+        lineWidth: 14,
+        shadowColor: 'rgba(255, 56, 160, 0.85)',
+        shadowBlur: 28,
+      });
+      trackedText(ctx, 'NIGHT DRIVE  •  1986', 324, 38, '800 38px system-ui, sans-serif', 12, '#fff5a6', {
+        shadowColor: '#ff2d95',
+        shadowBlur: 18,
+      });
+    },
+    frameSlot(ctx, x, y, w, h) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(61, 245, 255, 0.72)';
+      ctx.shadowBlur = 24;
+      const g = ctx.createLinearGradient(x, y, x + w, y + h);
+      g.addColorStop(0, '#3df5ff');
+      g.addColorStop(0.5, '#ff4ec3');
+      g.addColorStop(1, '#ffe873');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(x, y, w, h);
+      ctx.restore();
+    },
+    footer(ctx, caption) {
+      const capText = (caption || 'golden hour').trim();
+      text(ctx, capText, 3230, 84, '#fff6b8', 'Georgia, serif', 'italic 700');
+      const date = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      trackedText(ctx, date.toUpperCase(), 3328, 34, '700 34px system-ui, sans-serif', 6, '#7af7ff', {
+        shadowColor: '#3df5ff',
+        shadowBlur: 14,
+      });
+      trackedText(ctx, 'MYPHOTO FM', 3454, 44, 'italic 900 44px system-ui, sans-serif', 10, '#ff77cf', {
+        shadowColor: '#ff2d95',
+        shadowBlur: 18,
+      });
+    },
+    ink: '#fff6b8',
+  },
   classic: {
     colors: ['#ffffff', '#f1efe9'],
     frame: null,
