@@ -5,8 +5,8 @@ from io import BytesIO
 from PIL import Image
 
 MAX_BYTES = 4 * 1024 * 1024
-# ukuran piksel -> DPI: keduanya 600 dpi (2x6 inci dan 4x6 inci)
-SIZES = {(1200, 3600): 600, (2400, 3600): 600}
+# ukuran piksel -> DPI: strip 600 dpi (2x6 & 4x6 inci), poster 300 dpi (6.4x8 inci)
+SIZES = {(1200, 3600): 600, (2400, 3600): 600, (1920, 2400): 300}
 
 
 class handler(BaseHTTPRequestHandler):

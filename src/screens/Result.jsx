@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { FILTERS, applyFilter } from '../lib/filter.js';
-import { STRIP_W, STRIP_H, drawStrip, loadThemeAssets, toDouble } from '../lib/templates.js';
+import { STRIP_W, STRIP_H, drawStrip, loadThemeAssets, toDouble, toPoster } from '../lib/templates.js';
 import { fileToImage } from '../lib/photo.js';
 
 const toBlob = (canvas) => new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.92));
@@ -44,7 +44,12 @@ export default function Result({ photos, editions, themeId, onTheme, onBack, onR
         loadThemeAssets(themeId),
       ]);
       const strip = drawStrip({ photos: list, themeId, caption, overlay, assets });
-      const canvas = layout === 'double' ? toDouble(strip) : strip;
+      const canvas =
+        layout === 'double'
+          ? toDouble(strip)
+          : layout === 'poster'
+            ? toPoster({ strip, themeId, caption, assets })
+            : strip;
       const blob = await toBlob(canvas);
       if (!dead) setOut({ blob, url: canvas.toDataURL('image/jpeg', 0.8) });
     })();
@@ -126,6 +131,7 @@ export default function Result({ photos, editions, themeId, onTheme, onBack, onR
       <div className="row">
         <select value={layout} onChange={(e) => setLayout(e.target.value)} aria-label="Layout">
           <option value="strip">1 strip (2×6 inci)</option>
+          <option value="poster">Poster / Flyer (4:5 IG)</option>
           <option value="double">Dobel 4R (4×6 inci)</option>
         </select>
         <input value={caption} maxLength={24} onChange={(e) => setCaption(e.target.value)} aria-label="Tulisan" />

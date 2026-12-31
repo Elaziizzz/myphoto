@@ -76,6 +76,8 @@ const THEME_ASSETS = {
     bg: '/frames/doom-bg.jpg',
     logo: '/frames/doom-logo.png',
     emblem: '/frames/doom-emblem.png',
+    poster1: '/frames/doom-poster-1.jpg',
+    poster2: '/frames/doom-poster-2.jpg',
   },
 };
 
@@ -853,5 +855,312 @@ export function toDouble(strip) {
   const ctx = c.getContext('2d');
   ctx.drawImage(strip, 0, 0);
   ctx.drawImage(strip, STRIP_W, 0);
+  return c;
+}
+
+export const POSTER_W = 1920;
+export const POSTER_H = 2400; // 4:5 IG feed / flyer digital
+
+const POSTER_META = {
+  newyear: { title: 'NEW YEAR 2027', sub: 'LIMITED EDITION', dark: true, accent: '#f6c95c', ink: '#ffffff', bg: ['#0b1030', '#3b1452'] },
+  doom: { title: 'DOOMSDAY', sub: 'PHOTO STRIPS', dark: true, accent: '#54f29a', ink: '#e8fff2', bg: ['#020805', '#0a2d1b'] },
+  film: { title: '35MM ARCHIVE', sub: 'KODAK 400 • ANALOG STRIP', dark: true, accent: '#e8b04b', ink: '#f7e6c4', bg: ['#1a1410', '#090706'] },
+  newspaper: { title: 'THE DAILY', sub: 'SPECIAL PRINT EDITION', dark: false, accent: '#1d1a16', ink: '#1d1a16', bg: ['#f3ecdc', '#ded2b8'] },
+  polaroid: { title: 'my day', sub: 'SNAP DAY • SWEET MEMORIES', dark: false, accent: '#4d8fe3', ink: '#245291', bg: ['#eaf4ff', '#cce4ff'] },
+  sunset: { title: 'SUNSET TAPE', sub: 'NIGHT DRIVE • 1986', dark: true, accent: '#3df5ff', ink: '#fff6b8', bg: ['#1a0630', '#d9486b'] },
+  classic: { title: 'myphoto', sub: 'CLASSIC EDITION', dark: false, accent: '#16141c', ink: '#16141c', bg: ['#ffffff', '#ece9e1'] },
+  y2k: { title: '✿ besties ✿', sub: 'Y2K PINK EDITION', dark: false, accent: '#a32a66', ink: '#a32a66', bg: ['#ffc8e2', '#c8d6ff'] },
+};
+
+function drawFeatheredImage(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, edges = {}) {
+  const off = document.createElement('canvas');
+  off.width = dw;
+  off.height = dh;
+  const octx = off.getContext('2d');
+  octx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+  octx.globalCompositeOperation = 'destination-in';
+  if (edges.left) {
+    const g = octx.createLinearGradient(0, 0, dw * edges.left, 0);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,1)');
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, dw, dh);
+  }
+  if (edges.bottom) {
+    const g = octx.createLinearGradient(0, dh * (1 - edges.bottom), 0, dh);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, dw, dh);
+  }
+  if (edges.right) {
+    const g = octx.createLinearGradient(dw * (1 - edges.right), 0, dw, 0);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, dw, dh);
+  }
+  if (edges.top) {
+    const g = octx.createLinearGradient(0, 0, 0, dh * edges.top);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,1)');
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, dw, dh);
+  }
+  ctx.drawImage(off, dx, dy);
+}
+
+function drawTiltedStrip(ctx, strip, cx, cy, sw, sh, deg, alpha = 1, border = null) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((deg * Math.PI) / 180);
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+  ctx.shadowBlur = 46;
+  ctx.shadowOffsetY = 24;
+  ctx.drawImage(strip, -sw / 2, -sh / 2, sw, sh);
+  if (border) {
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = border;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-sw / 2, -sh / 2, sw, sh);
+  }
+  ctx.restore();
+}
+
+/** Layout Poster / Flyer digital (1920x2400, rasio 4:5 IG). */
+export function toPoster({ strip, themeId, caption, assets }) {
+  const meta = POSTER_META[themeId] ?? POSTER_META.classic;
+  const c = document.createElement('canvas');
+  c.width = POSTER_W;
+  c.height = POSTER_H;
+  const ctx = c.getContext('2d');
+  const date = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
+
+  if (themeId === 'doom') {
+    // Base deep emerald-obsidian gradient
+    const base = ctx.createRadialGradient(1180, 760, 120, POSTER_W / 2, POSTER_H / 2, 1650);
+    base.addColorStop(0, '#0f3b23');
+    base.addColorStop(0.55, '#05160d');
+    base.addColorStop(1, '#020604');
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, POSTER_W, POSTER_H);
+
+    // Subtle secondary cast poster blended on lower-left background
+    if (assets?.poster2) {
+      const p2 = assets.poster2;
+      const pw = p2.naturalWidth || p2.width;
+      const ph = p2.naturalHeight || p2.height;
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      drawFeatheredImage(ctx, p2, 0, 0, pw, Math.round(ph * 0.88), -120, 620, 1180, 1550, {
+        right: 0.55,
+        top: 0.28,
+        bottom: 0.32,
+      });
+      ctx.restore();
+    }
+
+    // Hero Doctor Doom full-body poster standing dramatically on the right side
+    if (assets?.poster1) {
+      const p1 = assets.poster1;
+      const pw = p1.naturalWidth || p1.width;
+      const ph = p1.naturalHeight || p1.height;
+      ctx.save();
+      drawFeatheredImage(ctx, p1, 0, 0, pw, Math.round(ph * 0.88), 660, 20, 1360, 1820, {
+        left: 0.42,
+        bottom: 0.32,
+      });
+      ctx.restore();
+    }
+
+    // Atmospheric emerald lightning veil across outer edges
+    if (assets?.bg) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = 0.38;
+      ctx.drawImage(assets.bg, 0, 0, POSTER_W, POSTER_H);
+      ctx.restore();
+    }
+
+    // Soft readability vignette left-top and bottom
+    const topFade = ctx.createLinearGradient(0, 0, 0, 680);
+    topFade.addColorStop(0, 'rgba(2, 7, 5, 0.82)');
+    topFade.addColorStop(0.65, 'rgba(2, 7, 5, 0.35)');
+    topFade.addColorStop(1, 'rgba(2, 7, 5, 0)');
+    ctx.fillStyle = topFade;
+    ctx.fillRect(0, 0, POSTER_W, 680);
+
+    const botFade = ctx.createLinearGradient(0, 1860, 0, POSTER_H);
+    botFade.addColorStop(0, 'rgba(2, 6, 4, 0)');
+    botFade.addColorStop(0.42, 'rgba(2, 6, 4, 0.78)');
+    botFade.addColorStop(1, 'rgba(1, 4, 3, 0.96)');
+    ctx.fillStyle = botFade;
+    ctx.fillRect(0, 1860, POSTER_W, POSTER_H - 1860);
+
+    // Top-left Avengers: Doomsday logo + subtitle
+    if (assets?.logo) {
+      const logo = assets.logo;
+      const lw = logo.naturalWidth || logo.width;
+      const lh = logo.naturalHeight || logo.height;
+      const drawW = 880;
+      const drawH = Math.round(drawW * (lh / lw));
+      ctx.save();
+      ctx.shadowColor = 'rgba(56, 255, 146, 0.48)';
+      ctx.shadowBlur = 32;
+      ctx.drawImage(logo, 90, 74, drawW, drawH);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font = '800 42px system-ui, "Segoe UI", sans-serif';
+    ctx.fillStyle = '#d6ffe6';
+    ctx.textAlign = 'left';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+    ctx.shadowBlur = 16;
+    ctx.fillText('P H O T O   S T R I P', 102, 480);
+    const bar = ctx.createLinearGradient(102, 0, 740, 0);
+    bar.addColorStop(0, '#68ffa6');
+    bar.addColorStop(1, 'rgba(104,255,166,0)');
+    ctx.fillStyle = bar;
+    ctx.fillRect(102, 502, 638, 4);
+    ctx.restore();
+
+    // Featured tilted photo strip on left-center (unobstructed from Dr. Doom on right!)
+    drawTiltedStrip(ctx, strip, 505, 1320, 505, 1515, -3.5, 1, 'rgba(90, 255, 158, 0.75)');
+
+    // Circular Doom medallion badge floating cleanly at bottom-right
+    if (assets?.emblem) {
+      const size = 270;
+      const cx = 1665;
+      const cy = 1975;
+      const rad = size / 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad + 2, 0, Math.PI * 2);
+      ctx.fillStyle = '#04120a';
+      ctx.shadowColor = 'rgba(56, 255, 146, 0.75)';
+      ctx.shadowBlur = 34;
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(assets.emblem, cx - rad, cy - rad, size, size);
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad + 1, 0, Math.PI * 2);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(130, 255, 184, 0.85)';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Bottom flyer caption + date + credit
+    ctx.save();
+    ctx.textAlign = 'left';
+    const capText = (caption || 'our moments').trim();
+    ctx.font = 'italic 600 68px Georgia, serif';
+    ctx.fillStyle = '#e8fff2';
+    ctx.shadowColor = 'rgba(0,0,0,0.95)';
+    ctx.shadowBlur = 18;
+    ctx.fillText(capText, 102, 2248);
+    ctx.font = '700 32px system-ui, sans-serif';
+    ctx.fillStyle = '#75ffac';
+    ctx.fillText(`LIMITED EDITION  •  ${date}  •  MYPHOTO`, 102, 2314);
+    ctx.font = '600 24px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(202, 240, 218, 0.7)';
+    ctx.fillText('12.18.26 IS DOOMSDAY', 102, 2358);
+    ctx.restore();
+    return c;
+  }
+
+  // Generic gorgeous 4:5 flyer layout for all other 7 themes
+  const bg = ctx.createLinearGradient(0, 0, POSTER_W, POSTER_H);
+  bg.addColorStop(0, meta.bg[0]);
+  bg.addColorStop(1, meta.bg[1]);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, POSTER_W, POSTER_H);
+
+  // Subtle decorative background pattern matching theme vibe
+  if (themeId === 'polaroid') {
+    const sq = 72;
+    ctx.fillStyle = 'rgba(130, 186, 255, 0.2)';
+    for (let y = 0; y < POSTER_H; y += sq * 2) ctx.fillRect(0, y, POSTER_W, sq);
+    for (let x = 0; x < POSTER_W; x += sq * 2) ctx.fillRect(x, 0, sq, POSTER_H);
+  } else if (themeId === 'film') {
+    const r = rng(99);
+    for (let i = 0; i < 420; i++) {
+      ctx.fillStyle = `rgba(255, 220, 160, ${0.03 + r() * 0.06})`;
+      ctx.fillRect(r() * POSTER_W, r() * POSTER_H, 3, 3);
+    }
+    for (let y = 30; y < POSTER_H - 30; y += 98) {
+      [26, POSTER_W - 72].forEach((x) => {
+        ctx.fillStyle = '#050404';
+        ctx.strokeStyle = 'rgba(232,176,75,0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, 46, 56, 10);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+  } else if (themeId === 'newspaper') {
+    ctx.strokeStyle = 'rgba(29,26,22,0.24)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(42, 42, POSTER_W - 84, POSTER_H - 84);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(58, 58, POSTER_W - 116, POSTER_H - 116);
+  } else if (themeId === 'sunset') {
+    ctx.save();
+    const hy = 1860;
+    ctx.fillStyle = '#180533';
+    ctx.fillRect(0, hy, POSTER_W, POSTER_H - hy);
+    ctx.strokeStyle = 'rgba(61,245,255,0.4)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i <= 7; i++) {
+      const y = hy + Math.pow(i / 7, 1.7) * (POSTER_H - hy);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(POSTER_W, y); ctx.stroke();
+    }
+    for (let i = -8; i <= 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(POSTER_W / 2 + i * 95, hy);
+      ctx.lineTo(POSTER_W / 2 + i * 320, POSTER_H);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Top flyer header
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = meta.accent;
+  ctx.font = '800 32px system-ui, sans-serif';
+  ctx.fillText(meta.sub, POSTER_W / 2, 132);
+  ctx.fillStyle = meta.ink;
+  ctx.font = themeId === 'newspaper' || themeId === 'polaroid' || themeId === 'classic'
+    ? 'italic 900 124px Georgia, serif'
+    : '900 116px Impact, "Arial Black", sans-serif';
+  ctx.fillText(meta.title, POSTER_W / 2, 266);
+  ctx.restore();
+
+  // Dual fanned strips centerpiece (super aesthetic for IG/Gallery!)
+  drawTiltedStrip(ctx, strip, 730, 1210, 505, 1515, -7, 0.92, meta.dark ? meta.accent : null);
+  drawTiltedStrip(ctx, strip, 1180, 1245, 535, 1605, 4.5, 1, meta.dark ? meta.accent : null);
+
+  // Bottom flyer caption + date
+  ctx.save();
+  ctx.textAlign = 'center';
+  const capText = (caption || 'our moments').trim();
+  ctx.fillStyle = meta.ink;
+  ctx.font = 'italic 600 72px Georgia, serif';
+  ctx.fillText(capText, POSTER_W / 2, 2196);
+  ctx.fillStyle = meta.accent;
+  ctx.font = '700 32px system-ui, sans-serif';
+  ctx.fillText(`${date}  •  MYPHOTO`, POSTER_W / 2, 2274);
+  ctx.restore();
   return c;
 }
