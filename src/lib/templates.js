@@ -71,13 +71,11 @@ function fill(ctx, a, b) {
   ctx.fillRect(0, 0, STRIP_W, STRIP_H);
 }
 
-// Opsional: kalau mau pakai logo PNG sendiri untuk tema Doom, taruh file di public/frames/doom-logo.png
-// lalu ubah nilai `logo` di bawah menjadi '/frames/doom-logo.png'.
 const THEME_ASSETS = {
   doom: {
     bg: '/frames/doom-bg.jpg',
-    figure: '/frames/doom-figure.jpg',
-    logo: null,
+    logo: '/frames/doom-logo.png',
+    emblem: '/frames/doom-emblem.png',
   },
 };
 
@@ -105,23 +103,6 @@ export async function loadThemeAssets(themeId) {
       .map(async ([k, src]) => [k, await loadImage(src)])
   );
   return Object.fromEntries(entries);
-}
-
-function drawFeatheredFigure(ctx, fig, sx, sy, sw, sh, dx, dy, dw, dh) {
-  // Offscreen feather mask preserves rich dark hood/steel shadows while fading pure black edges seamlessly
-  const off = document.createElement('canvas');
-  off.width = dw;
-  off.height = dh;
-  const octx = off.getContext('2d');
-  octx.drawImage(fig, sx, sy, sw, sh, 0, 0, dw, dh);
-  octx.globalCompositeOperation = 'destination-in';
-  const mask = octx.createRadialGradient(dw * 0.5, dh * 0.44, dw * 0.16, dw * 0.5, dh * 0.5, dw * 0.52);
-  mask.addColorStop(0, 'rgba(0,0,0,1)');
-  mask.addColorStop(0.65, 'rgba(0,0,0,0.92)');
-  mask.addColorStop(1, 'rgba(0,0,0,0)');
-  octx.fillStyle = mask;
-  octx.fillRect(0, 0, dw, dh);
-  ctx.drawImage(off, dx, dy);
 }
 
 function drawDoomDiamond(ctx, cx, cy, size) {
@@ -268,12 +249,12 @@ export const THEMES = {
         ctx.restore();
       }
 
-      // Dramatic emerald aura blooms (behind header & behind bottom figure)
+      // Dramatic emerald aura blooms (behind logo & behind bottom emblem)
       const blooms = [
-        [STRIP_W / 2, 180, 560, 'rgba(42, 232, 122, 0.24)'],
+        [STRIP_W / 2, 195, 560, 'rgba(42, 232, 122, 0.22)'],
         [120, 1650, 420, 'rgba(32, 210, 108, 0.14)'],
         [STRIP_W - 120, 1750, 440, 'rgba(32, 210, 108, 0.14)'],
-        [STRIP_W / 2, 3160, 620, 'rgba(54, 245, 134, 0.34)'],
+        [STRIP_W / 2, 3175, 420, 'rgba(54, 245, 134, 0.3)'],
       ];
       blooms.forEach(([x, y, rad, col]) => {
         const g = ctx.createRadialGradient(x, y, 20, x, y, rad);
@@ -282,29 +263,6 @@ export const THEMES = {
         ctx.fillStyle = g;
         ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
       });
-
-      // Faint ominous mask silhouette looming in the top mist (like poster art)
-      if (assets?.figure) {
-        const fig = assets.figure;
-        const fw = fig.naturalWidth || fig.width;
-        const fh = fig.naturalHeight || fig.height;
-        ctx.save();
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.2;
-        const sx = fw * 0.14;
-        const sy = fh * 0.14;
-        const sw = fw * 0.72;
-        const sh = fh * 0.52;
-        ctx.drawImage(fig, sx, sy, sw, sh, 260, -10, 680, 490);
-        ctx.restore();
-
-        // Fade mask edges smoothly into the header
-        const fade = ctx.createLinearGradient(0, 310, 0, 450);
-        fade.addColorStop(0, 'rgba(2, 7, 5, 0)');
-        fade.addColorStop(1, 'rgba(2, 7, 5, 0.92)');
-        ctx.fillStyle = fade;
-        ctx.fillRect(0, 310, STRIP_W, 140);
-      }
 
       // Subtle glowing embers (let doom-bg.jpg's photorealistic lightning veins shine cleanly)
       const r = rng(77);
@@ -329,97 +287,25 @@ export const THEMES = {
         const logo = assets.logo;
         const lw = logo.naturalWidth || logo.width;
         const lh = logo.naturalHeight || logo.height;
-        const maxW = 940;
+        const maxW = 920;
         const maxH = 310;
         const scale = Math.min(maxW / lw, maxH / lh);
         const w = lw * scale;
         const h = lh * scale;
         ctx.save();
-        ctx.shadowColor = 'rgba(56, 255, 146, 0.55)';
-        ctx.shadowBlur = 28;
-        ctx.drawImage(logo, (STRIP_W - w) / 2, (390 - h) / 2, w, h);
+        ctx.shadowColor = 'rgba(56, 255, 146, 0.45)';
+        ctx.shadowBlur = 24;
+        ctx.drawImage(logo, (STRIP_W - w) / 2, (368 - h) / 2 + 8, w, h);
         ctx.restore();
-        return;
-      }
-
-      // Eyebrow accent lines + label
-      ctx.save();
-      ctx.strokeStyle = 'rgba(110, 255, 170, 0.65)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(180, 96);
-      ctx.lineTo(395, 96);
-      ctx.moveTo(STRIP_W - 395, 96);
-      ctx.lineTo(STRIP_W - 180, 96);
-      ctx.stroke();
-      ctx.restore();
-
-      trackedText(
-        ctx,
-        'LIMITED EDITION',
-        106,
-        30,
-        '800 30px system-ui, sans-serif',
-        11,
-        '#c2ffdc',
-        { shadowColor: 'rgba(0,0,0,0.9)', shadowBlur: 12 }
-      );
-
-      // Brushed-silver chrome main title (coords relative to text baseline y=0!)
-      const makeChrome = (c) => {
-        const g = c.createLinearGradient(0, -124, 0, 8);
-        g.addColorStop(0, '#ffffff');
-        g.addColorStop(0.24, '#dce8e1');
-        g.addColorStop(0.46, '#6d8278');
-        g.addColorStop(0.54, '#24322b');
-        g.addColorStop(0.76, '#b8cec2');
-        g.addColorStop(1, '#f4fff8');
-        return g;
-      };
-
-      trackedText(
-        ctx,
-        'HERO NIGHT',
-        254,
-        148,
-        '900 148px Impact, "Arial Black", sans-serif',
-        8,
-        makeChrome,
-        {
-          strokeStyle: '#07140d',
-          lineWidth: 16,
-          shadowColor: 'rgba(0, 0, 0, 0.92)',
-          shadowBlur: 24,
-          shadowOffsetY: 10,
-          shadowColor2: 'rgba(54, 245, 134, 0.5)',
-          shadowBlur2: 26,
-        }
-      );
-
-      // Glowing emerald neon subtitle (coords relative to text baseline y=0!)
-      const makeEmerald = (c) => {
-        const g = c.createLinearGradient(0, -48, 0, 6);
-        g.addColorStop(0, '#e8fff2');
-        g.addColorStop(0.45, '#59f59b');
-        g.addColorStop(1, '#0e783c');
-        return g;
-      };
-
-      trackedText(
-        ctx,
-        'DOOM EDITION',
-        336,
-        58,
-        '900 58px system-ui, "Segoe UI", sans-serif',
-        18,
-        makeEmerald,
-        {
+      } else {
+        // Fallback if logo fails to load
+        trackedText(ctx, 'DOOMSDAY', 260, 140, '900 140px Impact, sans-serif', 12, '#d8ffe8', {
           strokeStyle: '#031109',
-          lineWidth: 10,
-          shadowColor: 'rgba(42, 245, 128, 0.9)',
-          shadowBlur: 28,
-        }
-      );
+          lineWidth: 14,
+          shadowColor: 'rgba(42, 245, 128, 0.75)',
+          shadowBlur: 24,
+        });
+      }
 
       // Sleek energy divider bar above Photo 1
       ctx.save();
@@ -432,9 +318,9 @@ export const THEMES = {
       ctx.fillStyle = bar;
       ctx.shadowColor = '#3cff8e';
       ctx.shadowBlur = 14;
-      ctx.fillRect(90, 378, STRIP_W - 180, 4);
+      ctx.fillRect(90, 380, STRIP_W - 180, 4);
       ctx.restore();
-      drawDoomDiamond(ctx, STRIP_W / 2, 380, 14);
+      drawDoomDiamond(ctx, STRIP_W / 2, 382, 14);
     },
     frameSlot(ctx, x, y, w, h, i) {
       drawDoomPhotoFrame(ctx, x, y, w, h);
@@ -443,30 +329,48 @@ export const THEMES = {
       }
     },
     footer(ctx, caption, assets) {
-      // Dramatic hooded armored ruler bust framed right below Photo 3
-      if (assets?.figure) {
-        const fig = assets.figure;
-        const fw = fig.naturalWidth || fig.width;
-        const fh = fig.naturalHeight || fig.height;
-        const sx = fw * 0.08;
-        const sy = fh * 0.1;
-        const sw = fw * 0.84;
-        const sh = fh * 0.74;
-        const dw = 840;
-        const dh = Math.round(dw * (sh / sw)); // ~740px
-        const dx = (STRIP_W - dw) / 2;
-        const dy = 2895;
-
-        drawFeatheredFigure(ctx, fig, sx, sy, sw, sh, dx, dy, dw, dh);
-      }
-
-      // Soft bottom mist fade so footer text stays ultra legible without covering the mask
-      const fade = ctx.createLinearGradient(0, 3340, 0, STRIP_H);
+      // Soft dark bottom mist so footer text stays crisp
+      const fade = ctx.createLinearGradient(0, 3360, 0, STRIP_H);
       fade.addColorStop(0, 'rgba(2, 7, 5, 0)');
-      fade.addColorStop(0.45, 'rgba(2, 7, 5, 0.72)');
-      fade.addColorStop(1, 'rgba(2, 6, 4, 0.96)');
+      fade.addColorStop(0.45, 'rgba(2, 7, 5, 0.65)');
+      fade.addColorStop(1, 'rgba(2, 6, 4, 0.94)');
       ctx.fillStyle = fade;
-      ctx.fillRect(0, 3340, STRIP_W, STRIP_H - 3340);
+      ctx.fillRect(0, 3360, STRIP_W, STRIP_H - 3360);
+
+      // Circular Doctor Doom emblem medallion right below Photo 3
+      if (assets?.emblem) {
+        const size = 396;
+        const cx = STRIP_W / 2;
+        const cy = 3172;
+        const rad = size / 2;
+
+        // Subtle emerald halo behind the circular coin
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad + 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#04120a';
+        ctx.shadowColor = 'rgba(56, 255, 146, 0.72)';
+        ctx.shadowBlur = 34;
+        ctx.fill();
+        ctx.restore();
+
+        // Crisp circular clipped artwork
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(assets.emblem, cx - rad, cy - rad, size, size);
+        ctx.restore();
+
+        // Thin bright metallic-emerald outer ring
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad + 1, 0, Math.PI * 2);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(130, 255, 184, 0.85)';
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Subtle glowing divider rule above caption
       ctx.save();
@@ -475,7 +379,7 @@ export const THEMES = {
       line.addColorStop(0.5, 'rgba(73, 242, 141, 0.75)');
       line.addColorStop(1, 'rgba(73, 242, 141, 0)');
       ctx.fillStyle = line;
-      ctx.fillRect(220, 3364, STRIP_W - 440, 2);
+      ctx.fillRect(220, 3398, STRIP_W - 440, 2);
       ctx.restore();
 
       const capText = (caption || '').trim();
@@ -483,15 +387,15 @@ export const THEMES = {
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,0.95)';
         ctx.shadowBlur = 16;
-        text(ctx, capText, 3432, 66, '#e6fff0', 'Georgia, serif', 'italic 600');
+        text(ctx, capText, 3460, 62, '#e6fff0', 'Georgia, serif', 'italic 600');
         ctx.restore();
       }
       const date = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-      trackedText(ctx, date.toUpperCase(), 3490, 30, '600 30px system-ui, sans-serif', 5, 'rgba(182, 238, 204, 0.85)', {
+      trackedText(ctx, date.toUpperCase(), 3512, 28, '600 28px system-ui, sans-serif', 5, 'rgba(182, 238, 204, 0.85)', {
         shadowColor: 'rgba(0,0,0,0.9)',
         shadowBlur: 10,
       });
-      trackedText(ctx, 'MYPHOTO', 3554, 42, '900 42px system-ui, sans-serif', 12, '#73ffa9', {
+      trackedText(ctx, 'MYPHOTO', 3566, 36, '900 36px system-ui, sans-serif', 12, '#73ffa9', {
         shadowColor: 'rgba(42, 245, 128, 0.65)',
         shadowBlur: 18,
       });
