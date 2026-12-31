@@ -4,7 +4,10 @@ import { THEMES } from '../lib/templates.js';
 import { fileToImage, toPhoto } from '../lib/photo.js';
 
 const press = { whileHover: { scale: 1.03 }, whileTap: { scale: 0.94 } };
-const swatch = (id) => `linear-gradient(160deg, ${THEMES[id].colors.join(',')})`;
+const swatch = (id) =>
+  id === 'doom'
+    ? `linear-gradient(180deg, rgba(2,10,6,.25), rgba(3,18,10,.78)), url('/frames/doom-bg.jpg') center/cover`
+    : `linear-gradient(160deg, ${THEMES[id].colors.join(',')})`;
 
 export default function Home({ editions, themeId, onTheme, onStart, onUpload }) {
   const [error, setError] = useState('');

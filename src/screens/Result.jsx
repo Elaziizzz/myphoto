@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { FILTERS, applyFilter } from '../lib/filter.js';
-import { STRIP_W, STRIP_H, drawStrip, toDouble } from '../lib/templates.js';
+import { STRIP_W, STRIP_H, drawStrip, loadThemeAssets, toDouble } from '../lib/templates.js';
 import { fileToImage } from '../lib/photo.js';
 
 const toBlob = (canvas) => new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.92));
@@ -39,8 +39,11 @@ export default function Result({ photos, editions, themeId, onTheme, onBack, onR
         setMsg('Filter gagal dimuat, dipakai warna asli.');
         return photos;
       });
-      const list = await filtered.current[filter];
-      const strip = drawStrip({ photos: list, themeId, caption, overlay });
+      const [list, assets] = await Promise.all([
+        filtered.current[filter],
+        loadThemeAssets(themeId),
+      ]);
+      const strip = drawStrip({ photos: list, themeId, caption, overlay, assets });
       const canvas = layout === 'double' ? toDouble(strip) : strip;
       const blob = await toBlob(canvas);
       if (!dead) setOut({ blob, url: canvas.toDataURL('image/jpeg', 0.8) });
