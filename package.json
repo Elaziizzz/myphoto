@@ -1,0 +1,22 @@
+{
+  "name": "myphoto",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "build:rust": "rustc --target wasm32-unknown-unknown -O -C strip=symbols --crate-type=cdylib rust/filter.rs -o public/filter.wasm"
+  },
+  "dependencies": {
+    "canvas-confetti": "^1.9.4",
+    "motion": "^15.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6"
+  }
+}
